@@ -24,7 +24,8 @@ void bufferCallback(WGpuBuffer buffer, void *userData, WGPU_MAP_MODE_FLAGS mode,
   printf("timestamp delta: %llu\n", data[2] - data[1]);
   assert(data[0] == 0); // We didn't write to this index.
   assert(data[1] > 0);
-  assert(data[2] > data[1]);
+  // Browsers quantize timestamps (e.g. Chrome), so a short render pass can report a zero delta.
+  assert(data[2] >= data[1]);
   assert(data[2] - data[1] < 10'000'000);
 
   if (no_error) EM_ASM(window.close());

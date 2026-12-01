@@ -92,11 +92,30 @@ for m in modes:
     print(' '.join(run))
     try:
       subprocess.check_call(run)
-      browser_cmd = ['emrun', '--safe-firefox-profile']
+      # Let emrun enforce the test timeout itself, so that on a hung test (e.g. one that
+      # aborts before calling window.close()) it shuts down its web server and kills the
+      # browser. Otherwise the stale emrun server would keep holding the port, and steal
+      # the communication of all subsequent test runs, making them all time out.
+      browser_cmd = ['emrun', '--safe-firefox-profile', '--kill_start', '--kill_exit',
+                     '--timeout=15', '--timeout_returncode=1']
       if options.browser: browser_cmd += ['--browser', options.browser]
       browser_cmd += [output_file]
       print(str(browser_cmd))
-      subprocess.check_call(browser_cmd, timeout=15)
+      proc = subprocess.Popen(browser_cmd)
+      try:
+        # Backstop timeout in case emrun itself hangs.
+        returncode = proc.wait(timeout=60)
+      except subprocess.TimeoutExpired:
+        # On Windows, 'emrun' is an .exe launcher that spawns Python, so kill the whole
+        # process tree, not just the launcher.
+        if os.name == 'nt':
+          subprocess.call(['taskkill', '/F', '/T', '/PID', str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+          proc.kill()
+        proc.wait()
+        raise
+      if returncode != 0:
+        raise subprocess.CalledProcessError(returncode, browser_cmd)
 # Test code logic for interactive test debugging
 #      wait_firefox_quit()
 
