@@ -99,6 +99,11 @@ for m in modes:
       browser_cmd = ['emrun', '--safe-firefox-profile', '--kill_start', '--kill_exit',
                      '--timeout=15', '--timeout_returncode=1']
       if options.browser: browser_cmd += ['--browser', options.browser]
+      if options.browser and 'chrome' in options.browser.lower():
+        # Prevent Chrome from throttling/pausing the page when it thinks the window is occluded
+        # or in the background (e.g. on a CI bot with a locked or non-interactive desktop).
+        # Otherwise requestAnimationFrame never fires, and img.decode() and video playback stall.
+        browser_cmd += ['--browser_args=--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding']
       browser_cmd += [output_file]
       print(str(browser_cmd))
       proc = subprocess.Popen(browser_cmd)
