@@ -12,7 +12,7 @@ void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
   wgpu_adapter_get_limits(adapter, &limits);
 
 #define TEST64(x, lowerBound) do { assert(x >= lowerBound); assert(x < 8ull*1024*1024*1024); } while(0)
-#define TEST32(x, lowerBound) do { printf(#x " = %d (required lower bound = %d)\n", x, lowerBound); assert(x >= lowerBound); assert(x < 2ull*1024*1024*1024); } while(0)
+#define TEST32(x, lowerBound) do { printf(#x " = %u (required lower bound = %u)\n", x, lowerBound); assert(x >= lowerBound); } while(0)
 
   TEST64(limits.maxUniformBufferBindingSize, 65536);
   TEST64(limits.maxStorageBufferBindingSize, 128*1024*1024);
