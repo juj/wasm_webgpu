@@ -38,6 +38,15 @@ static void tryNext(void *userData)
   }
 
   const FmtCase *c = &kCases[step++];
+
+  // Firefox does not support the snorm10-10-10-2 vertex format: https://bugzil.la/2067853
+  if (c->fmt == WGPU_VERTEX_FORMAT_SNORM10_10_10_2 && EM_ASM_INT({return navigator.userAgent.includes("Firefox")}))
+  {
+    printf("Skipping packed vertex format %s on Firefox (https://bugzil.la/2067853)\n", c->name);
+    tryNext(userData);
+    return;
+  }
+
   printf("Testing packed/float16 vertex format: %s\n", c->name);
 
   // All of these formats decode to float in the shader (vec2f or vec4f)
