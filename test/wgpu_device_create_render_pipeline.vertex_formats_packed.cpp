@@ -12,14 +12,14 @@ static WGpuDevice gDevice = 0;
 static int step = 0;
 static void tryNext(void *);
 
-typedef struct { WGPU_VERTEX_FORMAT fmt; int numComponents; const char *name; } FmtCase;
+typedef struct { WGPU_VERTEX_FORMAT fmt; int numComponents; int byteSize; const char *name; } FmtCase;
 
 static const FmtCase kCases[] = {
-  { WGPU_VERTEX_FORMAT_FLOAT16X2,      2, "float16x2"       },  // index 127
-  { WGPU_VERTEX_FORMAT_FLOAT16X4,      4, "float16x4"       },  // index 128
-  { WGPU_VERTEX_FORMAT_UNORM10_10_10_2,4, "unorm10-10-10-2" },  // index 141
-  { WGPU_VERTEX_FORMAT_UNORM8X4_BGRA,  4, "unorm8x4-bgra"   },  // index 142
-  { WGPU_VERTEX_FORMAT_SNORM10_10_10_2,4, "snorm10-10-10-2" },  // index 143
+  { WGPU_VERTEX_FORMAT_FLOAT16X2,      2, 4, "float16x2"       },  // index 127
+  { WGPU_VERTEX_FORMAT_FLOAT16X4,      4, 8, "float16x4"       },  // index 128
+  { WGPU_VERTEX_FORMAT_UNORM10_10_10_2,4, 4, "unorm10-10-10-2" },  // index 141
+  { WGPU_VERTEX_FORMAT_UNORM8X4_BGRA,  4, 4, "unorm8x4-bgra"   },  // index 142
+  { WGPU_VERTEX_FORMAT_SNORM10_10_10_2,4, 4, "snorm10-10-10-2" },  // index 143
 };
 
 static void onError(WGpuDevice d, WGPU_ERROR_TYPE t, const char *m, void *u)
@@ -66,7 +66,7 @@ static void tryNext(void *userData)
   attr.shaderLocation = 0;
 
   WGpuVertexBufferLayout vbl = {};
-  vbl.arrayStride = 4; // conservative: all these formats are ≤ 8 bytes, stride covers x2 variants
+  vbl.arrayStride = c->byteSize; // must be >= attribute offset + format byte size
   vbl.attributes = &attr;
   vbl.numAttributes = 1;
 
