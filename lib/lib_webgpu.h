@@ -3088,7 +3088,12 @@ typedef struct WGpuOrigin3D
 // Sorted struct definitions for proper C parsing order:
 
 /*
-enum GPUCanvasToneMappingMode {
+// N.b. this enum is part of the HTML DOM specification insteead of WebGPU spec:
+// https://html.spec.whatwg.org/multipage/canvas.html#colour-spaces-and-colour-correction
+// https://github.com/gpuweb/gpuweb/pull/11105
+// But we'll keep this prefixed as WGPU_CANVAS_TONE_MAPPING_MODE_ for C header
+// consistency.
+enum CanvasToneMappingMode {
     "standard",
     "extended",
 };
@@ -3099,8 +3104,9 @@ typedef int WGPU_CANVAS_TONE_MAPPING_MODE;
 #define WGPU_CANVAS_TONE_MAPPING_MODE_EXTENDED 2
 
 /*
-dictionary GPUCanvasToneMapping {
-  GPUCanvasToneMappingMode mode = "standard";
+// Likewise from HTML DOM spec and not WebGPU specification.
+dictionary CanvasToneMapping {
+  CanvasToneMappingMode mode = "standard";
 };
 */
 typedef struct WGpuCanvasToneMapping
