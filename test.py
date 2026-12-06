@@ -41,7 +41,7 @@ if len(options.tests_to_run) > 0:
 
 output_file = os.path.join(test_dir, 'test.html')
 
-cmd = ['em++', 'lib/lib_webgpu.cpp', '-o', output_file, '-Ilib/', '--js-library', 'lib/lib_webgpu.js', '--emrun', '-profiling-funcs', '-Wno-experimental']
+cmd = ['em++', 'lib/lib_webgpu.cpp', '-o', output_file, '-Ilib/', '--js-library', 'lib/lib_webgpu.js', '--emrun', '--pre-js', 'test/emrun_close_reports_exit.js', '-profiling-funcs', '-Wno-experimental']
 
 if options.wasm64 and options.wasm4gb:
   raise Exception('Testing --wasm64 and --wasm4gb are mutually exclusive!')
