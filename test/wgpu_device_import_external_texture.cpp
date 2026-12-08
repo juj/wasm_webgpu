@@ -81,5 +81,12 @@ void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
 
 int main()
 {
+  // Firefox on Linux does not implement GPUDevice.importExternalTexture().
+  if (!EM_ASM_INT({return !!GPUDevice.prototype['importExternalTexture']}))
+  {
+    printf("GPUDevice.importExternalTexture() is not supported by this browser, skipping test.\n");
+    EM_ASM(window.close());
+    return 0;
+  }
   navigator_gpu_request_adapter_async_simple(ObtainedWebGpuAdapter);
 }

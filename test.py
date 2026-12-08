@@ -61,6 +61,10 @@ elif options.bigint:
 failures = []
 passes = 0
 
+chrome_profile_dir = None
+if options.browser and 'chrome' in options.browser.lower():
+  chrome_profile_dir = os.path.join(tempfile.gettempdir(), 'wasm_webgpu_test_chrome_profile')
+
 def kill_firefox():
   try:
     subprocess.check_call(['taskkill', '/f', '/t', '/im', 'firefox.exe'], timeout=15, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -99,11 +103,29 @@ for m in modes:
       browser_cmd = ['emrun', '--safe-firefox-profile', '--kill_start', '--kill_exit',
                      '--timeout=15', '--timeout_returncode=1']
       if options.browser: browser_cmd += ['--browser', options.browser]
-      if options.browser and 'chrome' in options.browser.lower():
+      if chrome_profile_dir:
         # Prevent Chrome from throttling/pausing the page when it thinks the window is occluded
         # or in the background (e.g. on a CI bot with a locked or non-interactive desktop).
         # Otherwise requestAnimationFrame never fires, and img.decode() and video playback stall.
-        browser_cmd += ['--browser_args=--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding']
+        chrome_args = '--disable-features=CalculateNativeWinOcclusion,MediaRouter,DialMediaRouteProvider --disable-backgrounding-occluded-windows --disable-background-timer-throttling --disable-renderer-backgrounding'
+        # On macOS, do not read the key for encrypting cookies from the user's keychain. With a
+        # fresh profile, Chrome would otherwise pop up a modal macOS prompt asking for permission to
+        # access "Chromium Safe Storage" in the keychain, and hang without loading any pages until
+        # it is answered. MediaRouter/DialMediaRouteProvider are disabled above so that Chrome does
+        # not search the local network for Cast devices, which can pop up a macOS prompt
+        # "Allow Google Chrome for Testing to find devices on local networks?".
+        # (These flags match the ones used by Emscripten's own browser test harness.)
+        chrome_args += ' --use-mock-keychain --password-store=basic'
+        # Launch every test in a fresh, empty Chrome profile. Otherwise Chrome uses the user's
+        # default profile, and if any Chrome instance with that profile is still running (e.g. one
+        # left over from an earlier run, which emrun --kill_start/--kill_exit fail to kill on macOS,
+        # since there the process is named 'Google Chrome for Testing'), the newly launched Chrome
+        # just hands the URL over to that old instance and quits. Then the test runs in whatever
+        # state that old instance is in, and emrun cannot kill it after the test either.
+        shutil.rmtree(chrome_profile_dir, ignore_errors=True)
+        os.makedirs(chrome_profile_dir)
+        chrome_args += f' --user-data-dir="{chrome_profile_dir}"'
+        browser_cmd += [f'--browser_args={chrome_args}']
       browser_cmd += [output_file]
       print(str(browser_cmd))
       proc = subprocess.Popen(browser_cmd)
