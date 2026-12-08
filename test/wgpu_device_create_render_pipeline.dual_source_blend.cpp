@@ -89,6 +89,12 @@ void ObtainedWebGpuDevice(WGpuDevice device, void *userData)
 void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
 {
   // Request dual-source-blending feature if available
+  if (!(wgpu_adapter_get_features(adapter) & WGPU_FEATURE_DUAL_SOURCE_BLENDING))
+  {
+    printf("Adapter does not support the dual-source-blending feature, skipping test.\n");
+    EM_ASM(window.close());
+    return;
+  }
   WGpuDeviceDescriptor desc = {};
   desc.requiredFeatures = WGPU_FEATURE_DUAL_SOURCE_BLENDING;
   wgpu_adapter_request_device_async(adapter, &desc, ObtainedWebGpuDevice, 0);

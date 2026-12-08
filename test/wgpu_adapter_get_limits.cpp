@@ -13,6 +13,8 @@ void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
 
 #define TEST64(x, lowerBound) do { assert(x >= lowerBound); assert(x < 8ull*1024*1024*1024); } while(0)
 #define TEST32(x, lowerBound) do { printf(#x " = %u (required lower bound = %u)\n", x, lowerBound); assert(x >= lowerBound); } while(0)
+// Alignment limits are upper bounds: a smaller alignment is a better limit. They must be powers of two.
+#define TEST_ALIGNMENT(x, upperBound) do { printf(#x " = %u (required upper bound = %u)\n", x, upperBound); assert(x <= upperBound); assert(x != 0 && (x & (x-1)) == 0); } while(0)
 
   TEST64(limits.maxUniformBufferBindingSize, 65536);
   TEST64(limits.maxStorageBufferBindingSize, 128*1024*1024);
@@ -25,7 +27,8 @@ void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
   TEST32(limits.maxBindGroups, 4);
   TEST32(limits.maxBindGroupsPlusVertexBuffers, 24);
   // Firefox does not yet support immediates, and reports maxImmediateSize = 0.
-  if (EM_ASM_INT({return navigator.userAgent.includes("Firefox")}))
+  // WebKit does not yet expose the maxImmediateSize limit at all, which reads back as 0.
+  if (EM_ASM_INT({return navigator.userAgent.includes("Firefox") || !('maxImmediateSize' in GPUSupportedLimits.prototype)}))
     TEST32(limits.maxImmediateSize, 0);
   else
     TEST32(limits.maxImmediateSize, 64);
@@ -41,8 +44,8 @@ void ObtainedWebGpuAdapter(WGpuAdapter adapter, void *userData)
 //  TEST32(limits.maxStorageTexturesInVertexStage, 8); // Currently fails in Firefox and Chrome, which give 0
 //  TEST32(limits.maxStorageTexturesInFragmentStage, 8); // Currently fails in Firefox and Chrome, which give 0
   TEST32(limits.maxUniformBuffersPerShaderStage, 12);
-  TEST32(limits.minUniformBufferOffsetAlignment, 256);
-//  TEST32(limits.minStorageBufferOffsetAlignment, 256); // Currently fails in Firefox and Chrome, which give 32
+  TEST_ALIGNMENT(limits.minUniformBufferOffsetAlignment, 256);
+  TEST_ALIGNMENT(limits.minStorageBufferOffsetAlignment, 256);
   TEST32(limits.maxVertexBuffers, 8);
   TEST32(limits.maxVertexAttributes , 16);
   TEST32(limits.maxVertexBufferArrayStride, 2048);

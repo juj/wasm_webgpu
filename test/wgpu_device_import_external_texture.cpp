@@ -25,7 +25,12 @@ WGPU_BOOL PollVideoReady(double time, void *userData)
   // HTMLMediaElement.HAVE_CURRENT_DATA == 2: the video has decoded at least one frame
   // and importExternalTexture() is permitted.
   if (!EM_ASM_INT({ return window['wgpuTestVideo'] && window['wgpuTestVideo'].readyState >= 2; }))
+  {
+    // WebKit only emits a frame into a canvas captureStream() when the canvas is drawn to after the
+    // stream has been set up, so keep redrawing the canvas until the video has received a frame.
+    EM_ASM({ var c = window['wgpuTestCanvas']; c.getContext('2d').fillRect(0, 0, c.width, c.height); });
     return WGPU_TRUE; // not ready yet, keep polling
+  }
 
   wgpu_device_push_error_scope(gDevice, WGPU_ERROR_FILTER_VALIDATION);
 
@@ -62,6 +67,7 @@ void ObtainedWebGpuDevice(WGpuDevice device, void *userData)
     video.play();
 
     window['wgpuTestVideo'] = video; // kept alive for readyState polling
+    window['wgpuTestCanvas'] = canvas; // kept alive for redrawing while polling
     return wgpuStore(video);      // returns the integer wgpu[] table ID
   });
 
