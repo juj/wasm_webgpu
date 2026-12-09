@@ -16,7 +16,17 @@ parser.add_argument('tests_to_run',nargs='*')
 
 options = parser.parse_args(sys.argv[1:])
 
-test_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
+repo_dir = os.path.dirname(os.path.abspath(__file__))
+
+# Print the git revision being tested, to make it easy to double check in CI logs which code was run.
+try:
+  git_rev = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo_dir, stderr=subprocess.DEVNULL, text=True).strip()
+  git_dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=repo_dir, stderr=subprocess.DEVNULL, text=True).strip()
+  print(f'wasm_webgpu git revision: {git_rev}' + (' (with uncommitted local changes)' if git_dirty else ''))
+except Exception as e:
+  print(f'wasm_webgpu git revision: unknown ({e})')
+
+test_dir = os.path.join(repo_dir, 'out')
 
 if not os.path.exists(test_dir):
     os.makedirs(test_dir)
